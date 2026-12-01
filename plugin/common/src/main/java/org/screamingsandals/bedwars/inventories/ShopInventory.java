@@ -135,8 +135,10 @@ public class ShopInventory implements StoreManager {
             if (store != null) {
                 fileName = store.getShopFile();
             }
-            if (fileName == null && player.isInGame()) { // who invokes this method for player who is not in game goes directly to hell
-                var defaultShopFile = player.getGame().getConfigurationContainer().getOrDefault(GameConfigurationContainer.DEFAULT_SHOP_FILE, null);
+            if (fileName == null && player.isInGame()) { // who invokes this method for player who is not in game goes
+                                                         // directly to hell
+                var defaultShopFile = player.getGame().getConfigurationContainer()
+                        .getOrDefault(GameConfigurationContainer.DEFAULT_SHOP_FILE, null);
                 if (defaultShopFile != null) {
                     fileName = defaultShopFile;
                 }
@@ -152,7 +154,8 @@ public class ShopInventory implements StoreManager {
                 player.openInventory(shopMap.get("default"));
             }
         } catch (Throwable throwable) {
-            player.sendMessage(Component.text("[BW] Your shop.yml/shop.groovy is invalid! Check it out or contact us on Discord."));
+            player.sendMessage(Component
+                    .text("[BW] Your shop.yml/shop.groovy is invalid! Check it out or contact us on Discord."));
             logger.error("Your shop.yml/shop.groovy is invalid! Check it out or contact us on Discord.", throwable);
         }
     }
@@ -190,8 +193,10 @@ public class ShopInventory implements StoreManager {
             if (enabled) {
                 var finalItem = item;
                 var loreText = itemInfo.getFirstPropertyByName("generatedLoreText")
-                        .map(property -> property.getPropertyData().childrenList().stream().map(ConfigurationNode::getString))
-                        .orElseGet(() -> mainConfig.node("lore", "text").childrenList().stream().map(ConfigurationNode::getString))
+                        .map(property -> property.getPropertyData().childrenList().stream()
+                                .map(ConfigurationNode::getString))
+                        .orElseGet(() -> mainConfig.node("lore", "text").childrenList().stream()
+                                .map(ConfigurationNode::getString))
                         .filter(Objects::nonNull)
                         .map(s -> s.replace("%price%", Integer.toString(price))
                                 .replace("%resource%", type.getItemName().asComponent().toLegacy())
@@ -210,7 +215,8 @@ public class ShopInventory implements StoreManager {
         }
         final var preScanEvent = new PrePropertyScanEventImpl(event);
         EventManager.fire(preScanEvent);
-        if (preScanEvent.isCancelled()) return;
+        if (preScanEvent.isCancelled())
+            return;
 
         var finalItem1 = item;
         itemInfo.getProperties().forEach(property -> {
@@ -220,8 +226,10 @@ public class ShopInventory implements StoreManager {
                     converted = DumpCommand.nullValuesAllowingMap("value", converted);
                 }
 
-                //noinspection unchecked
-                var applyEvent = new ApplyPropertyToDisplayedItemEventImpl(game.orElse(null), playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), property.getPropertyName(), (Map<String, Object>) converted, finalItem1);
+                // noinspection unchecked
+                var applyEvent = new ApplyPropertyToDisplayedItemEventImpl(game.orElse(null),
+                        playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), property.getPropertyName(),
+                        (Map<String, Object>) converted, finalItem1);
                 EventManager.fire(applyEvent);
 
                 if (applyEvent.getStack() != null) {
@@ -268,7 +276,8 @@ public class ShopInventory implements StoreManager {
             var team = event.getGame().getTeamOfPlayer(player);
 
             if (mainConfig.node("automatic-coloring-in-shop").getBoolean()) {
-                event.setStack(BedWarsPlugin.getInstance().getColorChanger().applyColor(team.getColor(), event.getStack()));
+                event.setStack(
+                        BedWarsPlugin.getInstance().getColorChanger().applyColor(team.getColor(), event.getStack()));
             }
         }
     }
@@ -276,7 +285,8 @@ public class ShopInventory implements StoreManager {
     @SneakyThrows
     private void loadDefault(@NotNull InventorySet inventorySet) {
         inventorySet.getMainSubInventory().dropContents();
-        inventorySet.getMainSubInventory().getWaitingQueue().add(Include.of(Path.of(ShopInventory.class.getResource("/shop/shop.yml").toURI())));
+        inventorySet.getMainSubInventory().getWaitingQueue()
+                .add(Include.of(Path.of(ShopInventory.class.getResource("/shop/shop.yml").toURI())));
         inventorySet.getMainSubInventory().process();
     }
 
@@ -285,29 +295,28 @@ public class ShopInventory implements StoreManager {
                 .genericShop(true)
                 .genericShopPriceTypeRequired(true)
                 .animationsEnabled(true)
-                .allowAccessToConsole(MainConfig.getInstance().node("shop", "allow-execution-of-console-commands").getBoolean())
-                .categoryOptions(localOptionsBuilder ->
-                    localOptionsBuilder
-                            .backItem(mainConfig.readDefinedItem("shopback", "BARRIER"), itemBuilder ->
-                                itemBuilder.name(Message.of(LangKeys.IN_GAME_SHOP_SHOP_BACK).asComponent())
-                            )
-                            .pageBackItem(mainConfig.readDefinedItem("pageback", "ARROW"), itemBuilder ->
-                                itemBuilder.name(Message.of(LangKeys.IN_GAME_SHOP_PAGE_BACK).asComponent())
-                            )
-                            .pageForwardItem(mainConfig.readDefinedItem("pageforward", "BARRIER"), itemBuilder ->
-                                itemBuilder.name(Message.of(LangKeys.IN_GAME_SHOP_PAGE_FORWARD).asComponent())
-                            )
-                            .cosmeticItem(mainConfig.readDefinedItem("shopcosmetic", "AIR"))
-                            .rows(mainConfig.node("shop", "rows").getInt(4))
-                            .renderActualRows(mainConfig.node("shop", "render-actual-rows").getInt(6))
-                            .renderOffset(mainConfig.node("shop", "render-offset").getInt(9))
-                            .renderHeaderStart(mainConfig.node("shop", "render-header-start").getInt(0))
-                            .renderFooterStart(mainConfig.node("shop", "render-footer-start").getInt(45))
-                            .itemsOnRow(mainConfig.node("shop", "items-on-row").getInt(9))
-                            .showPageNumber(mainConfig.node("shop", "show-page-numbers").getBoolean(true))
-                            .inventoryType(mainConfig.node("shop", "inventory-type").getString("CHEST"))
-                            .prefix(Message.of(LangKeys.IN_GAME_SHOP_NAME).asComponent())
-                )
+                .allowAccessToConsole(
+                        MainConfig.getInstance().node("shop", "allow-execution-of-console-commands").getBoolean())
+                .categoryOptions(localOptionsBuilder -> localOptionsBuilder
+                        .backItem(mainConfig.readDefinedItem("shopback", "BARRIER"),
+                                itemBuilder -> itemBuilder
+                                        .name(Message.of(LangKeys.IN_GAME_SHOP_SHOP_BACK).asComponent()))
+                        .pageBackItem(mainConfig.readDefinedItem("pageback", "ARROW"),
+                                itemBuilder -> itemBuilder
+                                        .name(Message.of(LangKeys.IN_GAME_SHOP_PAGE_BACK).asComponent()))
+                        .pageForwardItem(mainConfig.readDefinedItem("pageforward", "BARRIER"),
+                                itemBuilder -> itemBuilder
+                                        .name(Message.of(LangKeys.IN_GAME_SHOP_PAGE_FORWARD).asComponent()))
+                        .cosmeticItem(mainConfig.readDefinedItem("shopcosmetic", "AIR"))
+                        .rows(mainConfig.node("shop", "rows").getInt(4))
+                        .renderActualRows(mainConfig.node("shop", "render-actual-rows").getInt(6))
+                        .renderOffset(mainConfig.node("shop", "render-offset").getInt(9))
+                        .renderHeaderStart(mainConfig.node("shop", "render-header-start").getInt(0))
+                        .renderFooterStart(mainConfig.node("shop", "render-footer-start").getInt(45))
+                        .itemsOnRow(mainConfig.node("shop", "items-on-row").getInt(9))
+                        .showPageNumber(mainConfig.node("shop", "show-page-numbers").getBoolean(true))
+                        .inventoryType(mainConfig.node("shop", "inventory-type").getString("CHEST"))
+                        .prefix(Message.of(LangKeys.IN_GAME_SHOP_NAME).asComponent()))
 
                 // old shop format compatibility
                 .variableToProperty("upgrade", "upgrade")
@@ -355,7 +364,8 @@ public class ShopInventory implements StoreManager {
                                 upgrades = upgradeStorage.findItemSpawnerUpgrades(game, upgrade);
                                 break;
                             case "team":
-                                upgrades = upgradeStorage.findItemSpawnerUpgrades(game, game.getPlayerTeam(gPlayer.get()));
+                                upgrades = upgradeStorage.findItemSpawnerUpgrades(game,
+                                        game.getPlayerTeam(gPlayer.get()));
                                 break;
                         }
 
@@ -386,7 +396,8 @@ public class ShopInventory implements StoreManager {
                     return "";
                 })
                 .call(categoryBuilder -> {
-                    final var includeEvent = new StoreIncludeEventImpl(name, file == null ? null : file.toPath().toAbsolutePath(), categoryBuilder);
+                    final var includeEvent = new StoreIncludeEventImpl(name,
+                            file == null ? null : file.toPath().toAbsolutePath(), categoryBuilder);
                     EventManager.fire(includeEvent);
                     if (includeEvent.isCancelled()) {
                         return;
@@ -476,12 +487,11 @@ public class ShopInventory implements StoreManager {
         }
 
         var originalMaxStackSize = newItem.getMaterial().maxStackSize();
-        if (
-                !event.isHasAnyExecutions()
+        if (!event.isHasAnyExecutions()
                 && clickType.isShiftClick()
                 && originalMaxStackSize > 1
-                && !itemInfo.getFirstPropertyByName("disableShiftBuying").map(v -> v.getPropertyData().getBoolean(false)).orElse(false)
-        ) {
+                && !itemInfo.getFirstPropertyByName("disableShiftBuying")
+                        .map(v -> v.getPropertyData().getBoolean(false)).orElse(false)) {
             double priceOfOne = (double) priceAmount / amount;
             double maxStackSize;
             int finalStackSize;
@@ -508,7 +518,9 @@ public class ShopInventory implements StoreManager {
 
         var materialItem = type.getItem(priceAmount);
         if (event.hasPlayerInInventory(materialItem)) {
-            final var prePurchaseEvent = new StorePrePurchaseEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), materialItem, newItem, type, PurchaseType.NORMAL_ITEM, event);
+            final var prePurchaseEvent = new StorePrePurchaseEventImpl(game,
+                    playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), materialItem, newItem, type,
+                    PurchaseType.NORMAL_ITEM, event);
             EventManager.fire(prePurchaseEvent);
             if (prePurchaseEvent.isCancelled()) {
                 return;
@@ -519,23 +531,26 @@ public class ShopInventory implements StoreManager {
                 if (!(converted instanceof Map)) {
                     converted = DumpCommand.nullValuesAllowingMap("value", converted);
                 }
-                //noinspection unchecked
+                // noinspection unchecked
                 var propertyData = (Map<String, Object>) converted;
                 if (property.hasName()) {
-                    var applyEvent = new ApplyPropertyToBoughtItemEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(),
+                    var applyEvent = new ApplyPropertyToBoughtItemEventImpl(game,
+                            playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(),
                             property.getPropertyName(), propertyData, newItem);
                     EventManager.fire(applyEvent);
 
                     newItem = applyEvent.getStack();
                 }
-                // Checks if the player is buying a permanent item. Setting name to empty string to prevent other listeners from erroring out.
+                // Checks if the player is buying a permanent item. Setting name to empty string
+                // to prevent other listeners from erroring out.
                 else if (propertyData.get(PermaItemListener.getPermItemPropKey()) != null) {
                     permaItemPropertyData = propertyData;
                 }
             }
 
             if (!permaItemPropertyData.isEmpty()) {
-                var applyEvent = new ApplyPropertyToBoughtItemEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(),
+                var applyEvent = new ApplyPropertyToBoughtItemEventImpl(game,
+                        playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(),
                         "", permaItemPropertyData, newItem);
                 EventManager.fire(applyEvent);
             }
@@ -553,7 +568,8 @@ public class ShopInventory implements StoreManager {
             if (!mainConfig.node("removePurchaseMessages").getBoolean()) {
                 Message.of(LangKeys.IN_GAME_SHOP_BUY_SUCCESS)
                         .prefixOrDefault(game.getCustomPrefixComponent())
-                        .placeholder("item", Component.text(amount + "x ").withAppendix(getNameOrCustomNameOfItem(newItem)))
+                        .placeholder("item",
+                                Component.text(amount + "x ").withAppendix(getNameOrCustomNameOfItem(newItem)))
                         .placeholder("material", Component.text(priceAmount + " ").withAppendix(type.getItemName()))
                         .send(event.getPlayer());
             }
@@ -561,19 +577,24 @@ public class ShopInventory implements StoreManager {
                     ResourceLocation.of(mainConfig.node("sounds", "item_buy", "sound").getString("entity.item.pickup")),
                     SoundSource.PLAYER,
                     (float) MainConfig.getInstance().node("sounds", "item_buy", "volume").getDouble(),
-                    (float) MainConfig.getInstance().node("sounds", "item_buy", "pitch").getDouble()
-            ));
+                    (float) MainConfig.getInstance().node("sounds", "item_buy", "pitch").getDouble()));
 
-            EventManager.fire(new StorePostPurchaseEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.NORMAL_ITEM, event));
+            EventManager.fire(new StorePostPurchaseEventImpl(game,
+                    playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.NORMAL_ITEM,
+                    event));
         } else {
-            final var purchaseFailedEvent = new PurchaseFailedEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.NORMAL_ITEM, event);
+            final var purchaseFailedEvent = new PurchaseFailedEventImpl(game,
+                    playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.NORMAL_ITEM,
+                    event);
             EventManager.fire(purchaseFailedEvent);
-            if (purchaseFailedEvent.isCancelled()) return;
+            if (purchaseFailedEvent.isCancelled())
+                return;
 
             if (!mainConfig.node("removePurchaseFailedMessages").getBoolean()) {
                 Message.of(LangKeys.IN_GAME_SHOP_BUY_FAILED)
                         .prefixOrDefault(game.getCustomPrefixComponent())
-                        .placeholder("item", Component.text(amount + "x ").withAppendix(getNameOrCustomNameOfItem(newItem)))
+                        .placeholder("item",
+                                Component.text(amount + "x ").withAppendix(getNameOrCustomNameOfItem(newItem)))
                         .placeholder("material", Component.text(priceAmount + " ").withAppendix(type.getItemName()))
                         .send(event.getPlayer());
             }
@@ -594,7 +615,8 @@ public class ShopInventory implements StoreManager {
         var priceAmount = price.getAmount();
 
         var upgrade = itemInfo.getFirstPropertyByName("upgrade").orElseThrow();
-        var itemName = upgrade.getPropertyData().node("shop-name").getString(Message.of(LangKeys.IN_GAME_SHOP_UPGRADE_TRANSLATE).asComponent(event.getPlayer()).toLegacy());
+        var itemName = upgrade.getPropertyData().node("shop-name").getString(
+                Message.of(LangKeys.IN_GAME_SHOP_UPGRADE_TRANSLATE).asComponent(event.getPlayer()).toLegacy());
         var entities = upgrade.getPropertyData().node("entities").childrenList();
 
         boolean sendToAll = false;
@@ -604,9 +626,12 @@ public class ShopInventory implements StoreManager {
         var materialItem = type.getItem(priceAmount);
 
         if (event.hasPlayerInInventory(materialItem)) {
-            final var upgradePurchasedEvent  = new StorePrePurchaseEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), materialItem, null, type, PurchaseType.UPGRADES, event);
+            final var upgradePurchasedEvent = new StorePrePurchaseEventImpl(game,
+                    playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), materialItem, null, type,
+                    PurchaseType.UPGRADES, event);
             EventManager.fire(upgradePurchasedEvent);
-            if (upgradePurchasedEvent.isCancelled()) return;
+            if (upgradePurchasedEvent.isCancelled())
+                return;
 
             for (var entity : entities) {
                 var configuredType = entity.node("type").getString();
@@ -625,7 +650,8 @@ public class ShopInventory implements StoreManager {
 
                     var teamUpgrade = team.getUpgrade(upgradeName);
                     if (teamUpgrade == null) {
-                        logger.warn("Upgrade configuration is invalid, team upgrade name {} is not registered!", upgradeName);
+                        logger.warn("Upgrade configuration is invalid, team upgrade name {} is not registered!",
+                                upgradeName);
                         return;
                     }
 
@@ -635,7 +661,8 @@ public class ShopInventory implements StoreManager {
 
                     var maximalLevel = teamUpgrade.getMaximalLevel();
                     if (maximalLevel != null && maximalLevel < levels + teamUpgrade.getLevel()) {
-                        Message.of(LangKeys.IN_GAME_SPAWNER_REACHED_MAXIMUM_LEVEL) // TODO: this is not actually a spawner, but a generic upgrade
+                        Message.of(LangKeys.IN_GAME_SPAWNER_REACHED_MAXIMUM_LEVEL) // TODO: this is not actually a
+                                                                                   // spawner, but a generic upgrade
                                 .prefixOrDefault(game.getCustomPrefixComponent())
                                 .placeholder("item", itemName)
                                 .placeholder("material", price + " " + type.getItemName())
@@ -647,7 +674,8 @@ public class ShopInventory implements StoreManager {
                     var level = teamUpgrade.getLevel();
                     teamUpgrade.increaseLevel(levels);
 
-                    var changeEvent = new UpgradeLevelChangeEventImpl(game, team, upgradeName, teamUpgrade, level, teamUpgrade.getLevel());
+                    var changeEvent = new UpgradeLevelChangeEventImpl(game, team, upgradeName, teamUpgrade, level,
+                            teamUpgrade.getLevel());
                     EventManager.fire(changeEvent);
 
                     if (changeEvent.isCancelled()) {
@@ -709,7 +737,8 @@ public class ShopInventory implements StoreManager {
                                 ItemSpawner closestSpawner = null;
                                 for (var spawner : game.getItemSpawners()) {
                                     if (spawner.getItemSpawnerType().toSpawnerType(game) == spawnerType) {
-                                        double distance = team.getRandomSpawn().getDistanceSquared(spawner.getLocation());
+                                        double distance = team.getRandomSpawn()
+                                                .getDistanceSquared(spawner.getLocation());
                                         if (distance < closestDistance) {
                                             closestDistance = distance;
                                             closestSpawner = spawner;
@@ -751,7 +780,9 @@ public class ShopInventory implements StoreManager {
                         }
 
                         event.sellStack(materialItem);
-                        var bedwarsUpgradeBoughtEvent = new UpgradeBoughtEventImpl(game, playerManager.getPlayer(player.getUuid()).orElseThrow(), upgrades, addLevels, upgradeStorage);
+                        var bedwarsUpgradeBoughtEvent = new UpgradeBoughtEventImpl(game,
+                                playerManager.getPlayer(player.getUuid()).orElseThrow(), upgrades, addLevels,
+                                upgradeStorage);
                         EventManager.fire(bedwarsUpgradeBoughtEvent);
 
                         if (bedwarsUpgradeBoughtEvent.isCancelled()) {
@@ -764,7 +795,8 @@ public class ShopInventory implements StoreManager {
 
                         for (var anUpgrade : upgrades) {
                             newLevel = anUpgrade.getLevel() + addLevels;
-                            var improvedEvent = new UpgradeImprovedEventImpl(game, anUpgrade, upgradeStorage, anUpgrade.getLevel(), newLevel);
+                            var improvedEvent = new UpgradeImprovedEventImpl(game, anUpgrade, upgradeStorage,
+                                    anUpgrade.getLevel(), newLevel);
                             improvedEvent.setNewLevel(anUpgrade.getLevel() + addLevels);
                             EventManager.fire(improvedEvent);
                         }
@@ -782,11 +814,11 @@ public class ShopInventory implements StoreManager {
                                     .send(player1);
                         }
                         player.playSound(SoundStart.sound(
-                                ResourceLocation.of(mainConfig.node("sounds", "upgrade_buy", "sound").getString("entity.experience_orb.pickup")),
+                                ResourceLocation.of(mainConfig.node("sounds", "upgrade_buy", "sound")
+                                        .getString("entity.experience_orb.pickup")),
                                 SoundSource.PLAYER,
                                 (float) MainConfig.getInstance().node("sounds", "upgrade_buy", "volume").getDouble(),
-                                (float) MainConfig.getInstance().node("sounds", "upgrade_buy", "pitch").getDouble()
-                        ));
+                                (float) MainConfig.getInstance().node("sounds", "upgrade_buy", "pitch").getDouble()));
                     }
                 } else {
                     if (!mainConfig.node("removeUpgradeMessages").getBoolean()) {
@@ -798,18 +830,21 @@ public class ShopInventory implements StoreManager {
                                 .send(event.getPlayer());
                     }
                     player.playSound(SoundStart.sound(
-                            ResourceLocation.of(mainConfig.node("sounds", "upgrade_buy", "sound").getString("entity.experience_orb.pickup")),
+                            ResourceLocation.of(mainConfig.node("sounds", "upgrade_buy", "sound")
+                                    .getString("entity.experience_orb.pickup")),
                             SoundSource.PLAYER,
                             (float) MainConfig.getInstance().node("sounds", "upgrade_buy", "volume").getDouble(),
-                            (float) MainConfig.getInstance().node("sounds", "upgrade_buy", "pitch").getDouble()
-                    ));
+                            (float) MainConfig.getInstance().node("sounds", "upgrade_buy", "pitch").getDouble()));
                 }
             }
-            EventManager.fire(new StorePostPurchaseEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.UPGRADES, event));
+            EventManager.fire(new StorePostPurchaseEventImpl(game,
+                    playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.UPGRADES, event));
         } else {
-            final var purchaseFailedEvent = new PurchaseFailedEventImpl(game, playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.UPGRADES, event);
+            final var purchaseFailedEvent = new PurchaseFailedEventImpl(game,
+                    playerManager.getPlayer(event.getPlayer().getUuid()).orElseThrow(), PurchaseType.UPGRADES, event);
             EventManager.fire(purchaseFailedEvent);
-            if (purchaseFailedEvent.isCancelled()) return;
+            if (purchaseFailedEvent.isCancelled())
+                return;
 
             if (!mainConfig.node("removePurchaseFailedMessages").getBoolean()) {
                 Message.of(LangKeys.IN_GAME_SHOP_BUY_FAILED)
@@ -835,7 +870,8 @@ public class ShopInventory implements StoreManager {
     }
 
     @Override
-    public OpenShopEvent.@Nullable Result tryOpenStore(@NotNull BWPlayer player, OpenShopEvent.@NotNull StoreLike gameStore) {
+    public OpenShopEvent.@Nullable Result tryOpenStore(@NotNull BWPlayer player,
+            OpenShopEvent.@NotNull StoreLike gameStore) {
         if (!(player instanceof BedWarsPlayer)) {
             throw new IllegalArgumentException("This BWPlayer is not constructed by the plugin!");
         }
@@ -848,11 +884,10 @@ public class ShopInventory implements StoreManager {
 
         var openShopEvent = new OpenShopEventImpl(game, null, (BedWarsPlayer) player, gameStore);
 
-        if (
-            game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.DISABLE_OPENING_STORES_OF_OTHER_TEAMS, false)
-            && gameStore.getTeam() != null
-            && gameStore.getTeam() != game.getPlayerTeam((BedWarsPlayer) player)
-        ) {
+        if (game.getConfigurationContainer()
+                .getOrDefault(GameConfigurationContainer.DISABLE_OPENING_STORES_OF_OTHER_TEAMS, false)
+                && gameStore.getTeam() != null
+                && gameStore.getTeam() != game.getPlayerTeam((BedWarsPlayer) player)) {
             openShopEvent.setResult(OpenShopEvent.Result.DISALLOW_WRONG_TEAM);
         }
 

@@ -933,7 +933,7 @@ public class MainConfig {
                 .drop("version");
 
                  // @formatter:on
-                generator.saveIfModified();
+            generator.saveIfModified();
         } catch (ConfigurateException e) {
             e.printStackTrace();
             this.configurationNode = BasicConfigurationNode.root();

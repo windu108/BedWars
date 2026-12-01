@@ -112,32 +112,37 @@ public class BukkitPlatformService extends PlatformService {
                         Bukkit.getPluginManager().callEvent(new PluginDisableEvent(plugin));
                         Reflect.getMethod(plugin, "setEnabled", boolean.class).invoke(false);
                     } catch (Throwable ex) {
-                        logger.trace("Error occurred (in the plugin loader) while disabling " + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
+                        logger.trace("Error occurred (in the plugin loader) while disabling "
+                                + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
                     }
 
                     try {
                         Bukkit.getScheduler().cancelTasks(plugin);
                     } catch (Throwable ex) {
-                        logger.trace("Error occurred (in the plugin loader) while cancelling tasks for " + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
+                        logger.trace("Error occurred (in the plugin loader) while cancelling tasks for "
+                                + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
                     }
 
                     try {
                         Bukkit.getServicesManager().unregisterAll(plugin);
                     } catch (Throwable ex) {
-                        logger.trace("Error occurred (in the plugin loader) while unregistering services for " + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
+                        logger.trace("Error occurred (in the plugin loader) while unregistering services for "
+                                + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
                     }
 
                     try {
                         HandlerList.unregisterAll(plugin);
                     } catch (Throwable ex) {
-                        logger.trace("Error occurred (in the plugin loader) while unregistering events for " + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
+                        logger.trace("Error occurred (in the plugin loader) while unregistering events for "
+                                + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
                     }
 
                     try {
                         Bukkit.getMessenger().unregisterIncomingPluginChannel(plugin);
                         Bukkit.getMessenger().unregisterOutgoingPluginChannel(plugin);
                     } catch (Throwable ex) {
-                        logger.trace("Error occurred (in the plugin loader) while unregistering plugin channels for " + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
+                        logger.trace("Error occurred (in the plugin loader) while unregistering plugin channels for "
+                                + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
                     }
 
                     try {
@@ -145,10 +150,12 @@ public class BukkitPlatformService extends PlatformService {
                             world.removePluginChunkTickets(plugin);
                         }
                     } catch (Throwable ex) {
-                        logger.trace("Error occurred (in the plugin loader) while removing chunk tickets for " + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
+                        logger.trace("Error occurred (in the plugin loader) while removing chunk tickets for "
+                                + plugin.getDescription().getFullName() + " (Is it up to date?)", ex);
                     }
                     Bukkit.getServer().getPluginManager().enablePlugin(plugin);
-                    sender.sendMessage(Component.text("Plugin reloaded! Keep in mind that restarting the server is safer!"));
+                    sender.sendMessage(
+                            Component.text("Plugin reloaded! Keep in mind that restarting the server is safer!"));
                     return;
                 }
                 timer--;
@@ -164,13 +171,16 @@ public class BukkitPlatformService extends PlatformService {
     @Override
     public void spawnEffect(@NotNull org.screamingsandals.lib.world.Location location, @NotNull String value) {
         var particle = Effect.valueOf(value.toUpperCase(Locale.ROOT));
-        var bukkitLoc =  location.as(Location.class);
+        var bukkitLoc = location.as(Location.class);
         bukkitLoc.getWorld().playEffect(bukkitLoc, particle, 1);
     }
 
     @Override
     @NotNull
-    public PlayerBlockPlaceEvent fireFakeBlockPlaceEvent(@NotNull BlockPlacement block, @NotNull BlockSnapshot originalState, @NotNull BlockPlacement clickedBlock, @NotNull org.screamingsandals.lib.item.ItemStack item, @NotNull org.screamingsandals.lib.player.Player player, boolean canBuild) {
+    public PlayerBlockPlaceEvent fireFakeBlockPlaceEvent(@NotNull BlockPlacement block,
+            @NotNull BlockSnapshot originalState, @NotNull BlockPlacement clickedBlock,
+            @NotNull org.screamingsandals.lib.item.ItemStack item,
+            @NotNull org.screamingsandals.lib.player.Player player, boolean canBuild) {
         var event = new BlockPlaceEvent(block.as(Block.class), originalState.as(BlockState.class),
                 clickedBlock.as(Block.class), item.as(ItemStack.class), player.as(Player.class), canBuild);
         Bukkit.getPluginManager().callEvent(event);
@@ -180,7 +190,8 @@ public class BukkitPlatformService extends PlatformService {
 
     @Override
     @NotNull
-    public PlayerBlockBreakEvent fireFakeBlockBreakEvent(@NotNull BlockPlacement block, @NotNull org.screamingsandals.lib.player.Player player) {
+    public PlayerBlockBreakEvent fireFakeBlockBreakEvent(@NotNull BlockPlacement block,
+            @NotNull org.screamingsandals.lib.player.Player player) {
         var event = new BlockBreakEvent(block.as(Block.class), player.as(Player.class));
         Bukkit.getPluginManager().callEvent(event);
 
@@ -193,7 +204,8 @@ public class BukkitPlatformService extends PlatformService {
     }
 
     @Override
-    public void restorePlatformScoreboard(@NotNull org.screamingsandals.lib.player.Player player, @NotNull Object scoreboard) {
+    public void restorePlatformScoreboard(@NotNull org.screamingsandals.lib.player.Player player,
+            @NotNull Object scoreboard) {
         if (scoreboard instanceof Scoreboard) {
             player.as(Player.class).setScoreboard((Scoreboard) scoreboard);
         }
