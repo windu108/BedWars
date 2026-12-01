@@ -369,7 +369,7 @@ public class MainConfig {
                     .key("leavegame").defValue("SLIME_BALL")
                     .key("startgame").defValue("DIAMOND")
                     .key("shopback").defValue("BARRIER")
-                    .key("shopcosmetic").defValue("GRAY_STAINED_GLASS_PANE")
+                    .key("shopcosmetic").defValue("AIR")
                     .key("pageback").defValue("ARROW")
                     .key("pageforward").defValue("ARROW")
                     .key("team-select").defValue("WHITE_WOOL")

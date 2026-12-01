@@ -126,7 +126,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
             if (hologram != null && (!spawnerIsFullHologram || currentLevelOnHologram != amountPerSpawn)) {
                 spawnerIsFullHologram = true;
                 currentLevelOnHologram = amountPerSpawn;
-                hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_NOT_ENOUGH_LEVEL).placeholder("levels", (currentLevelOnHologram * (-1)) + 1));
+                hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_NOT_ENOUGH_LEVEL).placeholder("levels",
+                        (currentLevelOnHologram * (-1)) + 1));
             }
             return 0;
         }
@@ -215,7 +216,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
     @Tolerate
     public void setItemSpawnerType(ItemSpawnerTypeHolder spawnerType) {
         if (!(spawnerType instanceof ItemSpawnerTypeHolderImpl)) {
-            throw new IllegalArgumentException("Provided instance of item spawner type is not created by BedWars plugin!");
+            throw new IllegalArgumentException(
+                    "Provided instance of item spawner type is not created by BedWars plugin!");
         }
         this.itemSpawnerType = (ItemSpawnerTypeHolderImpl) spawnerType;
         this.cachedType = null;
@@ -232,7 +234,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
     @Override
     public long getInitialIntervalTicks() {
-        return initialInterval != null ? initialInterval.second().getBukkitTime(initialInterval.first()) : (cachedType != null ? cachedType.getIntervalTicks() : 1);
+        return initialInterval != null ? initialInterval.second().getBukkitTime(initialInterval.first())
+                : (cachedType != null ? cachedType.getIntervalTicks() : 1);
     }
 
     @Override
@@ -249,7 +252,9 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
     @Override
     public long getIntervalTicks() {
-        return currentInterval != null ? currentInterval.second().getBukkitTime(currentCycle - elapsedTime % currentCycle) : 0;
+        return currentInterval != null
+                ? currentInterval.second().getBukkitTime(currentCycle - elapsedTime % currentCycle)
+                : 0;
     }
 
     @Override
@@ -265,7 +270,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
             Location loc;
             if (floatingBlockEnabled &&
                     MainConfig.getInstance().node("floating-generator", "enabled").getBoolean(true)) {
-                loc = this.location.add(0, MainConfig.getInstance().node("floating-generator", "holo-height").getDouble(0.5), 0);
+                loc = this.location.add(0,
+                        MainConfig.getInstance().node("floating-generator", "holo-height").getDouble(0.5), 0);
             } else {
                 loc = this.location.add(0,
                         MainConfig.getInstance().node("spawner-holo-height").getDouble(0.25), 0);
@@ -281,12 +287,12 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
             if (countdownHologram) {
                 var interval = this.getInitialIntervalTicks();
-                hologram.bottomLine((
-                        interval < 40 ? Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND)
-                                        : Message.of(certainPopularServerHolo ? LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER : LangKeys.IN_GAME_SPAWNER_COUNTDOWN).placeholder("seconds",
-                                interval / 20)
-                        )
-                );
+                hologram.bottomLine((interval < 40 ? Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND)
+                        : Message
+                                .of(certainPopularServerHolo ? LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER
+                                        : LangKeys.IN_GAME_SPAWNER_COUNTDOWN)
+                                .placeholder("seconds",
+                                        interval / 20)));
             }
 
             if (floatingBlockEnabled &&
@@ -296,9 +302,10 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                 hologram
                         .item(
                                 Objects.requireNonNullElseGet(ItemStackFactory
-                                        .build(materialName.substring(0, (indexOfUnderscore != -1 ? indexOfUnderscore : materialName.length())) + "_BLOCK"),
-                                        () -> ItemStackFactory.build(cachedType.getItemType()))
-                        )
+                                        .build(materialName.substring(0,
+                                                (indexOfUnderscore != -1 ? indexOfUnderscore : materialName.length()))
+                                                + "_BLOCK"),
+                                        () -> ItemStackFactory.build(cachedType.getItemType())))
                         .itemPosition(Hologram.ItemPosition.BELOW)
                         .rotationMode(rotationMode)
                         .rotationTime(Pair.of(2, TaskerTime.TICKS));
@@ -343,15 +350,20 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
         this.amountPerSpawn = this.baseAmountPerSpawn;
         this.tier = 0;
-        this.certainPopularServerHolo = hologramType == HologramType.CERTAIN_POPULAR_SERVER || (hologramType == HologramType.DEFAULT && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.USE_CERTAIN_POPULAR_SERVER_LIKE_HOLOGRAMS_FOR_SPAWNERS, false));
+        this.certainPopularServerHolo = hologramType == HologramType.CERTAIN_POPULAR_SERVER
+                || (hologramType == HologramType.DEFAULT && game.getConfigurationContainer().getOrDefault(
+                        GameConfigurationContainer.USE_CERTAIN_POPULAR_SERVER_LIKE_HOLOGRAMS_FOR_SPAWNERS, false));
 
-        if (team != null && !game.isTeamActive(team) && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.STOP_TEAM_SPAWNERS_ON_DIE, false)) {
+        if (team != null && !game.isTeamActive(team) && game.getConfigurationContainer()
+                .getOrDefault(GameConfigurationContainer.STOP_TEAM_SPAWNERS_ON_DIE, false)) {
             disabled = true;
         }
 
         if (!disabled) {
-            if (hologramEnabled && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWNER_HOLOGRAMS, false)) {
-                prepareHolograms(game.getConnectedPlayers(), game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWNER_COUNTDOWN_HOLOGRAM, false));
+            if (hologramEnabled && game.getConfigurationContainer()
+                    .getOrDefault(GameConfigurationContainer.SPAWNER_HOLOGRAMS, false)) {
+                prepareHolograms(game.getConnectedPlayers(), game.getConfigurationContainer()
+                        .getOrDefault(GameConfigurationContainer.SPAWNER_COUNTDOWN_HOLOGRAM, false));
             }
         }
 
@@ -372,11 +384,16 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
         }
 
         // Precomputed options
-        boolean resetFullSpawnerCountdownAfterPicking = game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.RESET_FULL_SPAWNER_COUNTDOWN_AFTER_PICKING, true);
-        boolean useHolograms = hologramEnabled && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWNER_HOLOGRAMS, false)
-                && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWNER_COUNTDOWN_HOLOGRAM, false);
-        boolean stopTeamSpawnersOnDie = game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.STOP_TEAM_SPAWNERS_ON_DIE, false);
-        boolean spawnResourcesOnGameStart = game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWN_RESOURCES_ON_GAME_START, false);
+        boolean resetFullSpawnerCountdownAfterPicking = game.getConfigurationContainer()
+                .getOrDefault(GameConfigurationContainer.RESET_FULL_SPAWNER_COUNTDOWN_AFTER_PICKING, true);
+        boolean useHolograms = hologramEnabled
+                && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWNER_HOLOGRAMS, false)
+                && game.getConfigurationContainer().getOrDefault(GameConfigurationContainer.SPAWNER_COUNTDOWN_HOLOGRAM,
+                        false);
+        boolean stopTeamSpawnersOnDie = game.getConfigurationContainer()
+                .getOrDefault(GameConfigurationContainer.STOP_TEAM_SPAWNERS_ON_DIE, false);
+        boolean spawnResourcesOnGameStart = game.getConfigurationContainer()
+                .getOrDefault(GameConfigurationContainer.SPAWN_RESOURCES_ON_GAME_START, false);
         this.currentCycle = currentInterval.second().getBukkitTime(currentInterval.getFirst());
 
         // Cycle
@@ -391,7 +408,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                     return;
                 }
             }
-            // Someone changed the ItemSpawnerType while the game was running. That is unsupported and may lead to weird behaviour
+            // Someone changed the ItemSpawnerType while the game was running. That is
+            // unsupported and may lead to weird behaviour
             if (this.cachedType == null) {
                 this.cachedType = itemSpawnerType.toSpawnerType(game);
                 if (this.cachedType == null) {
@@ -431,14 +449,18 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                 if (!spawnerIsFullHologram) {
                     if (certainPopularServerHolo) {
                         if (currentInterval.first() > 1) {
-                            hologram.replaceLine(2, Message.of(LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER).placeholder("seconds",  currentInterval.second().getBukkitTime(remainingTimeToSpawn) / 20));
+                            hologram.replaceLine(2,
+                                    Message.of(LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER).placeholder(
+                                            "seconds",
+                                            currentInterval.second().getBukkitTime(remainingTimeToSpawn) / 20));
                         } else if (rerenderHologram) {
                             hologram.replaceLine(2, Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND));
                             rerenderHologram = false;
                         }
                     } else {
                         if (currentInterval.first() > 1) {
-                            hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_COUNTDOWN).placeholder("seconds",  currentInterval.second().getBukkitTime(remainingTimeToSpawn) / 20));
+                            hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_COUNTDOWN).placeholder(
+                                    "seconds", currentInterval.second().getBukkitTime(remainingTimeToSpawn) / 20));
                         } else if (rerenderHologram) {
                             hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND));
                             rerenderHologram = false;
@@ -461,7 +483,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                 }
             }
 
-            var resourceSpawnEvent = new ResourceSpawnEventImpl(game, this, cachedType, cachedType.getItem(calculatedStack));
+            var resourceSpawnEvent = new ResourceSpawnEventImpl(game, this, cachedType,
+                    cachedType.getItem(calculatedStack));
             EventManager.fire(resourceSpawnEvent);
 
             if (resourceSpawnEvent.isCancelled()) {
@@ -469,6 +492,18 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
             }
 
             var resource = resourceSpawnEvent.getResource();
+
+            boolean diamondForgeActive = cachedType != null
+                    && cachedType.getConfigKey() != null
+                    && cachedType.getConfigKey().equalsIgnoreCase("diamond")
+                    && getAmountPerSpawn() > getBaseAmountPerSpawn();
+
+            if (diamondForgeActive
+                    && resource.getMaterial().is("gold_ingot")
+                    && Math.random() < 0.1) {
+                var amount = resource.getAmount();
+                resource = ItemStackFactory.build("DIAMOND", builder -> builder.amount(amount));
+            }
 
             resource = resource.withAmount(nextMaxSpawn(resource.getAmount()));
 
@@ -503,7 +538,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
         node.node("hologramEnabled").set(hologramEnabled);
         if (team != null) {
             node.node("team").set(team.getName());
-        };
+        }
+        ;
         node.node("maxSpawnedResources").set(maxSpawnedResources);
         node.node("floatingEnabled").set(floatingBlockEnabled);
         node.node("rotationMode").set(rotationMode);
@@ -522,7 +558,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
         @Override
         @NotNull
-        public Optional<ItemSpawnerImpl> load(@NotNull GameImpl game, @NotNull ConfigurationNode node) throws ConfigurateException {
+        public Optional<ItemSpawnerImpl> load(@NotNull GameImpl game, @NotNull ConfigurationNode node)
+                throws ConfigurateException {
             var spawnerType = node.node("type").getString();
             if (spawnerType == null) {
                 throw new UnsupportedOperationException("Wrongly configured spawner type!");
@@ -532,14 +569,14 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
             if (type == null) {
                 BedWarsPlugin.getInstance().getLogger().warn(
-                    "There is an unknown spawner type {} defined in game {} on location {}",
-                    spawnerType,
-                    game.getName(),
-                    node.node("location").getString()
-                );
+                        "There is an unknown spawner type {} defined in game {} on location {}",
+                        spawnerType,
+                        game.getName(),
+                        node.node("location").getString());
             }
 
-            var spawner = new ItemSpawnerImpl(MiscUtils.readLocationFromString(game.getWorld(), Objects.requireNonNull(node.node("location").getString())), typeHolder);
+            var spawner = new ItemSpawnerImpl(MiscUtils.readLocationFromString(game.getWorld(),
+                    Objects.requireNonNull(node.node("location").getString())), typeHolder);
             spawner.setCustomName(node.node("customName").getString());
             spawner.setHologramEnabled(node.node("hologramEnabled").getBoolean(true));
             spawner.setBaseAmountPerSpawn(node.node("startLevel").getDouble(1));
@@ -553,7 +590,8 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
             var initialIntervalValueNode = node.node("initialInterval", "value");
             var initialIntervalUnitNode = node.node("initialInterval", "unit");
             if (!initialIntervalValueNode.empty() && !initialIntervalUnitNode.empty()) {
-                spawner.setInitialInterval(Pair.of(initialIntervalValueNode.getLong(1), initialIntervalUnitNode.get(TaskerTime.class)));
+                spawner.setInitialInterval(
+                        Pair.of(initialIntervalValueNode.getLong(1), initialIntervalUnitNode.get(TaskerTime.class)));
             }
 
             var customSpreadNode = node.node("customSpread");

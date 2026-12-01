@@ -876,4 +876,9 @@ public class ShopInventory implements StoreManager {
         private final @Nullable String shopFile;
         private final @Nullable TeamImpl team;
     }
+
+    public void reloadShopCache() {
+        shopMap.clear();
+        loadNewShop("default", null);
+    }
 }

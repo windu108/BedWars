@@ -154,6 +154,10 @@ public class BukkitPlatformService extends PlatformService {
                 timer--;
             }
         }, 20, TaskerTime.TICKS);
+
+        Tasker.runDelayed(DefaultThreads.GLOBAL_THREAD, () -> {
+            org.screamingsandals.bedwars.inventories.ShopInventory.getInstance().reloadShopCache();
+        }, 20L, TaskerTime.TICKS);
     }
 
     // TODO: slib?
