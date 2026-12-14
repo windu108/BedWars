@@ -62,6 +62,19 @@ public class SpawnerCommand extends BaseAdminSubCommand {
                                 .<CommandSender>newBuilder("type")
                                 .withSuggestionsProvider(editModeSuggestion((commandContext, sender, game) -> game.getGameVariant().getItemSpawnerTypeNames()))
                         )
+                        .argument(StringArgument.<CommandSender>newBuilder("team")
+                                .withSuggestionsProvider((c, s) -> {
+                                    if (AdminCommand.gc.containsKey(c.<String>get("game"))) {
+                                        return AdminCommand.gc.get(c.<String>get("game"))
+                                                .getTeams()
+                                                .stream()
+                                                .map(TeamImpl::getName)
+                                                .collect(Collectors.toList());
+                                    }
+                                    return List.of();
+                                })
+                                .asOptional()
+                        )
                         .handler(commandContext -> editMode(commandContext, (sender, game) -> {
                             String type = commandContext.get("type");
 
@@ -82,7 +95,15 @@ public class SpawnerCommand extends BaseAdminSubCommand {
                             loc = loc.withYaw(0).withPitch(0);
                             var spawnerType = game.getGameVariant().getItemSpawnerType(type);
                             if (spawnerType != null) {
-                                game.getSpawners().add(new ItemSpawnerImpl(loc, spawnerType.toHolder()));
+                                var spawner = new ItemSpawnerImpl(loc, spawnerType.toHolder());
+                                var teamName = commandContext.<String>getOptional("team").orElse(null);
+                                if (teamName != null) {
+                                    var team = game.getTeamFromName(teamName);
+                                    if (team != null) {
+                                        spawner.setTeam(team);
+                                    }
+                                }
+                                game.getSpawners().add(spawner);
                                 sender.sendMessage(
                                         Message
                                                 .of(LangKeys.ADMIN_ARENA_EDIT_SUCCESS_SPAWNER_ADDED)

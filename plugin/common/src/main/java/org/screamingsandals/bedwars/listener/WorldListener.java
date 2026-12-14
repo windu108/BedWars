@@ -220,7 +220,17 @@ public class WorldListener {
 
     @OnEvent
     public void onCreatureSpawn(CreatureSpawnEvent event) {
-        if (event.cancelled() || event.spawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM) {
+        if (event.cancelled()) {
+            return;
+        }
+        // Guard against unknown spawn reasons from newer Paper versions (e.g. TRIAL_SPAWNER, POTION_EFFECT)
+        CreatureSpawnEvent.SpawnReason reason;
+        try {
+            reason = event.spawnReason();
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        if (reason == CreatureSpawnEvent.SpawnReason.CUSTOM) {
             return;
         }
 
@@ -324,7 +334,13 @@ public class WorldListener {
             return;
         }
         // Fix for uSkyBlock plugin
-        if (event.spawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM && EntitiesManagerImpl.getInstance().isEntityInGame(event.entity())) {
+        CreatureSpawnEvent.SpawnReason reason;
+        try {
+            reason = event.spawnReason();
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        if (reason == CreatureSpawnEvent.SpawnReason.CUSTOM && EntitiesManagerImpl.getInstance().isEntityInGame(event.entity())) {
             event.cancelled(false);
         }
     }
