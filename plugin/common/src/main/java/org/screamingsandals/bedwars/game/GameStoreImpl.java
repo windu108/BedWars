@@ -23,6 +23,7 @@ import lombok.Data;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.screamingsandals.bedwars.PlatformService;
 import org.screamingsandals.bedwars.api.game.GameStore;
 import org.screamingsandals.bedwars.config.MainConfig;
 import org.screamingsandals.bedwars.utils.MiscUtils;
@@ -110,8 +111,8 @@ public class GameStoreImpl implements GameStore, SerializableGameComponent {
                     ((ZombieVillager) lv).profession(Profession.of("farmer"));
                 }
 
-                if (lv instanceof Ageable) {
-                    ((Ageable) lv).baby(isBaby);
+                if (lv instanceof Ageable ageable) {
+                    PlatformService.getInstance().setShopkeeperBaby(ageable, isBaby);
                 }
             }));
         }

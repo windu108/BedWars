@@ -23,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.screamingsandals.lib.block.BlockPlacement;
 import org.screamingsandals.lib.block.snapshot.BlockSnapshot;
+import org.screamingsandals.lib.entity.Ageable;
 import org.screamingsandals.lib.event.player.PlayerBlockBreakEvent;
 import org.screamingsandals.lib.event.player.PlayerBlockPlaceEvent;
 import org.screamingsandals.lib.item.ItemStack;
@@ -42,6 +43,8 @@ public abstract class PlatformService {
     public abstract void reloadPlugin(@NotNull CommandSender sender);
 
     public abstract void spawnEffect(@NotNull Location location, @NotNull String value);
+
+    public abstract void setShopkeeperBaby(@NotNull Ageable shopkeeper, boolean baby);
 
     @NotNull
     public abstract PlayerBlockPlaceEvent fireFakeBlockPlaceEvent(@NotNull BlockPlacement block, @NotNull BlockSnapshot originalState, @NotNull BlockPlacement clickedBlock, @NotNull ItemStack item, @NotNull Player player, boolean canBuild);

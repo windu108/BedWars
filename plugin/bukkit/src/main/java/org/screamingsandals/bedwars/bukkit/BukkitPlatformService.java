@@ -47,6 +47,8 @@ import org.screamingsandals.bedwars.lang.LangKeys;
 import org.screamingsandals.lib.Server;
 import org.screamingsandals.lib.block.BlockPlacement;
 import org.screamingsandals.lib.block.snapshot.BlockSnapshot;
+import org.screamingsandals.lib.entity.Ageable;
+import org.screamingsandals.lib.entity.villager.WanderingTrader;
 import org.screamingsandals.lib.event.player.PlayerBlockBreakEvent;
 import org.screamingsandals.lib.event.player.PlayerBlockPlaceEvent;
 import org.screamingsandals.lib.impl.bukkit.event.player.BukkitPlayerBlockBreakEvent;
@@ -173,6 +175,23 @@ public class BukkitPlatformService extends PlatformService {
         var particle = Effect.valueOf(value.toUpperCase(Locale.ROOT));
         var bukkitLoc = location.as(Location.class);
         bukkitLoc.getWorld().playEffect(bukkitLoc, particle, 1);
+    }
+
+    @Override
+    public void setShopkeeperBaby(@NotNull Ageable shopkeeper, boolean baby) {
+        if (!(shopkeeper instanceof WanderingTrader)) {
+            shopkeeper.baby(baby);
+            return;
+        }
+
+        // The bundled BukkitWanderingTrader.baby() casts the trader to a Villager.
+        if (shopkeeper.raw() instanceof org.bukkit.entity.Ageable trader) {
+            if (baby) {
+                trader.setBaby();
+            } else {
+                trader.setAdult();
+            }
+        }
     }
 
     @Override

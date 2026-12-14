@@ -163,6 +163,7 @@ public class GameCycleImpl implements GameCycle {
     private void tickRunningGame(GameChangedStatusEventImpl statusE, GameTickEventImpl tick) {
         var runningTeams = game.getTeamsAlive();
         updateExpirableTargetBlocks(runningTeams);
+        game.getMods().tick(game);
         processTraps(runningTeams);
 
         var players = game.getPlayers();
@@ -435,6 +436,10 @@ public class GameCycleImpl implements GameCycle {
                 bossbar.setColor(configurationContainer.getOrDefault(GameConfigurationContainerImpl.BOSSBAR_GAME_COLOR, BossBarColor.PURPLE));
                 bossbar.setStyle(configurationContainer.getOrDefault(GameConfigurationContainerImpl.BOSSBAR_GAME_DIVISION, BossBarDivision.NO_DIVISION));
             }
+
+            var mode = game.getMods().lock();
+            var announcement = Component.fromLegacy("§bMods §8» §f" + mode.title + " §7– " + mode.description.get(0));
+            players.forEach(player -> player.sendMessage(announcement));
 
             var teamSelectorInventory = game.getTeamSelectorInventory();
             if (teamSelectorInventory != null)

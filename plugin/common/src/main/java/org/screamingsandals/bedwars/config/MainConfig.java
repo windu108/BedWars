@@ -727,6 +727,7 @@ public class MainConfig {
                     .key("selector").defValue(0)
                     .key("color").defValue(1)
                     .key("start").defValue(2)
+                    .key("mods").defValue(4)
                     .key("leave").defValue(8)
                     .back()
                 .section("breakable")

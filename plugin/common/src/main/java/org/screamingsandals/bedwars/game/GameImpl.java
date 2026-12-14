@@ -157,6 +157,7 @@ public class GameImpl implements LocalGame {
     private final List<TeamImpl> teamsInGame = new ArrayList<>();
     private final RegionImpl region = new RegionImpl();
     private TeamSelectorInventory teamSelectorInventory;
+    private final GameMods mods = new GameMods();
     private StatusBar statusbar;
     private final Map<Location, ItemStack[]> usedChests = new HashMap<>();
     private final List<SpecialItem> activeSpecialItems = new ArrayList<>();
@@ -452,10 +453,11 @@ public class GameImpl implements LocalGame {
             return false;
         }
 
+        boolean bedLost = type != null && type.is("#beds", "straw_bed[*]");
         if (target instanceof TargetBlockImpl) {
             var loc = ((TargetBlockImpl) target).getTargetBlock();
             var block = loc.getBlock();
-            if (type.is("#beds", "straw_bed[*]")) {
+            if (bedLost) {
                 if (!region.isBedHead(block.blockSnapshot())) {
                     loc = region.getBedNeighbor(block).location();
                 }
@@ -497,6 +499,9 @@ public class GameImpl implements LocalGame {
             ((AExpirableTarget) target).setRemainingTime(0);
         }
 
+        if (status == GameStatus.RUNNING && bedLost) {
+            mods.bedLost(team);
+        }
         var postTargetInvalidatedEvent = PostTargetInvalidatedEventImpl.fromPre(preTargetInvalidatedEvent);
         EventManager.fire(postTargetInvalidatedEvent);
 
@@ -548,6 +553,7 @@ public class GameImpl implements LocalGame {
         }
 
         if (status == GameStatus.WAITING) {
+            if (!gamePlayer.isSpectator()) mods.join(gamePlayer.getUniqueId());
             Debug.info(gamePlayer.getName() + " moving to lobby");
             Message
                     .of(LangKeys.IN_GAME_JOIN)
@@ -558,6 +564,7 @@ public class GameImpl implements LocalGame {
                     .send(getConnectedPlayers().stream().map(Players::wrapPlayer).collect(Collectors.toList()));
 
             gamePlayer.teleport(lobbySpawn, () -> {
+                if (gamePlayer.getGame() != this || status != GameStatus.WAITING || isPreparing()) return;
                 gamePlayer.invClean(); // temp fix for inventory issues?
                 SpawnEffects.spawnEffect(GameImpl.this, gamePlayer, "game-effects.lobbyjoin");
 
@@ -592,6 +599,7 @@ public class GameImpl implements LocalGame {
                         gamePlayer.getPlayerInventory().setItem(vipPosition, startGame);
                     }
                 }
+                if (mods.canVote(gamePlayer.getUniqueId())) giveModsItem(gamePlayer);
             });
 
             if (isEmpty) {
@@ -633,6 +641,23 @@ public class GameImpl implements LocalGame {
         EventManager.fire(new PlayerJoinedEventImpl(this, gamePlayer, getPlayerTeam(gamePlayer)));
     }
 
+    private void giveModsItem(BedWarsPlayer player) {
+        var config = MainConfig.getInstance();
+        int preferred = config.node("hotbar", "mods").getInt(4);
+        int color = configurationContainer.getOrDefault(GameConfigurationContainer.ADD_WOOL_TO_INVENTORY_ON_JOIN, false)
+                ? config.node("hotbar", "color").getInt(1) : -1;
+        var inventory = player.getPlayerInventory();
+        int slot = GameMods.freeSlot(preferred, color, index -> {
+            var item = inventory.getItem(index);
+            return item == null || item.isAir();
+        });
+        if (slot >= 0) {
+            inventory.setItem(slot, ItemStackFactory.build("ender_eye")
+                    .withDisplayName(Component.fromLegacy("§bMods"))
+                    .withItemLore(List.of(Component.fromLegacy("§7Right-click to vote on a game mode."))));
+        }
+    }
+
     public void internalLeavePlayer(BedWarsPlayer gamePlayer) {
         if (status == GameStatus.DISABLED) {
             return;
@@ -667,6 +692,7 @@ public class GameImpl implements LocalGame {
         }
 
         players.remove(gamePlayer);
+        mods.leave(gamePlayer.getUniqueId());
         SignUtils.updateSigns(this);
 
         if (status == GameStatus.WAITING) {
@@ -796,6 +822,7 @@ public class GameImpl implements LocalGame {
         } else {
             afterRebuild = GameStatus.DISABLED;
         }
+        mods.reset();
         EventManager.fire(new GameDisabledEventImpl(this));
     }
 
@@ -1225,6 +1252,7 @@ public class GameImpl implements LocalGame {
     }
 
     public void rebuild() {
+        mods.reset();
         if (healthIndicator != null) {
             healthIndicator.destroy();
             healthIndicator = null;

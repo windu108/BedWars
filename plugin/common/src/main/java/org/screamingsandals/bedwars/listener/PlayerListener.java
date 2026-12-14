@@ -685,7 +685,10 @@ public class PlayerListener {
                         var item = event.currentItem();
                         if (item != null) {
                             p.closeInventory();
-                            if (item.getMaterial().is(MainConfig.getInstance().node("items", "jointeam").getString("COMPASS"))) {
+                            if (game.getStatus() == GameStatus.WAITING && event.clickType().isRightClick()
+                                    && item.getMaterial().is("ender_eye")) {
+                                game.getMods().open(gPlayer);
+                            } else if (item.getMaterial().is(MainConfig.getInstance().node("items", "jointeam").getString("COMPASS"))) {
                                 if (game.getStatus() == GameStatus.WAITING) {
                                     var inv = game.getTeamSelectorInventory();
                                     if (inv == null) {
@@ -955,6 +958,15 @@ public class PlayerListener {
         }
         var gPlayer = player.as(BedWarsPlayer.class);
         var game = Objects.requireNonNull(gPlayer.getGame());
+
+        if (game.getStatus() == GameStatus.WAITING
+                && (event.action() == PlayerInteractEvent.Action.RIGHT_CLICK_AIR
+                || event.action() == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK)
+                && event.material().is("ender_eye")) {
+            event.cancelled(true);
+            game.getMods().open(gPlayer);
+            return;
+        }
 
         final var clickedBlock = event.clickedBlock();
         if (event.action() == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK
