@@ -108,7 +108,7 @@ public class LocalGameLoaderImpl implements LocalGameLoader {
             game.setName(configMap.node("name").getString());
             game.setFee(configMap.node("fee").getDouble(0D));
             game.setPauseCountdown(configMap.node("pauseCountdown").getInt());
-            game.setGameTime(configMap.node("gameTime").getInt());
+            game.setGameTime(configMap.node("gameTime").getInt(GameFinale.MATCH_LIMIT));
 
             var worldName = Objects.requireNonNull(configMap.node("world").getString());
             game.setWorld(Worlds.getWorld(worldName));
@@ -474,7 +474,7 @@ public class LocalGameLoaderImpl implements LocalGameLoader {
         configMap.node("uuid").set(game.getUuid());
         configMap.node("name").set(game.getName());
         configMap.node("pauseCountdown").set(game.getPauseCountdown());
-        configMap.node("gameTime").set(game.getGameTime());
+        configMap.node("gameTime").set(game.getConfiguredGameTime());
         configMap.node("world").set(game.getWorld().getName());
         configMap.node("pos1").set(MiscUtils.writeLocationToString(game.getPos1()));
         configMap.node("pos2").set(MiscUtils.writeLocationToString(game.getPos2()));

@@ -148,6 +148,10 @@ public final class GameMods {
         applyStrength(team);
     }
 
+    int secondsUntilBedBreak(int normalDelay) {
+        return result == Mode.SUDDEN_DEATH ? BED_BREAK_SECONDS - elapsedSeconds : normalDelay;
+    }
+
     // Called once per running second, independently of changes to the match countdown.
     void tick(GameImpl game) {
         if (result == null || game.getStatus() != GameStatus.RUNNING) return;
@@ -164,7 +168,7 @@ public final class GameMods {
         }
     }
 
-    private void breakBeds(GameImpl game) {
+    static void breakBeds(GameImpl game) {
         for (var team : game.getActiveTeams()) {
             if (team.getTarget() instanceof TargetBlockImpl target && target.isValid()
                     && BedUtils.isBedBlock(target.getTargetBlock().getBlock())) {

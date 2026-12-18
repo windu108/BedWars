@@ -107,6 +107,106 @@ class TimedModsTest {
     }
 
     @Test
+    void naturalBedExpirySkipsGoneBedsAndWorksWithoutAVote() {
+        var remaining = addTeam(true, true);
+        addTeam(true, false);
+        addTeam(false, true);
+        start(NORMAL);
+        GameFinale.tick(game, 1799);
+        assertTrue(invalidated.isEmpty());
+        GameFinale.tick(game, 1800);
+        assertEquals(List.of(remaining), invalidated);
+        GameFinale.tick(game, 1801);
+        game.setStatus(GameStatus.GAME_END_CELEBRATING);
+        GameFinale.tick(game, 1800);
+        assertEquals(1, invalidated.size());
+    }
+
+    @Test
+    void scoreboardFollowsBedBreakShrinkAndActualEnd() {
+        addTeam(true, true);
+        start(NORMAL);
+        game.setGameTime(2700);
+        game.setCountdown(2700);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.BEDS_BREAK, 1800), GameFinale.next(game));
+        game.setCountdown(900);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.SUDDEN_DEATH, 300), GameFinale.next(game));
+        game.setCountdown(601);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.SUDDEN_DEATH, 1), GameFinale.next(game));
+        game.setCountdown(600);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.GAME_END, 600), GameFinale.next(game));
+        game.setGameTime(600);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.GAME_END, 600), GameFinale.next(game));
+    }
+
+    @Test
+    void scoreboardUsesTheVotedBedTimerOnlyOnce() {
+        addTeam(true, true);
+        start(SUDDEN_DEATH);
+        game.setGameTime(2700);
+        game.setCountdown(2700);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.BEDS_BREAK, 15), GameFinale.next(game));
+        advance(15);
+        game.setCountdown(2685);
+        assertEquals(new GameFinale.Countdown(GameFinale.Phase.SUDDEN_DEATH, 2085), GameFinale.next(game));
+    }
+
+    @Test
+    void arenaCenterAndBorderIgnoreHeightAndCornerOrder() {
+        var world = stub(World.class, (p, m, a) -> null);
+        var a = new Location(-60, 2, 10, 0, 0, world);
+        var b = new Location(19, 120, 69, 0, 0, world);
+        var start = GameFinale.Zone.at(a, b, 2100);
+        assertEquals(-20, start.x());
+        assertEquals(40, start.z());
+        assertEquals(50, start.radius(), 0.0001);
+        assertEquals(27.5, GameFinale.Zone.at(b, a, 2370).radius(), 0.0001);
+        var last = GameFinale.Zone.at(b, a, 2640);
+        assertEquals(5, last.radius(), 0.0001);
+        assertEquals(last, GameFinale.Zone.at(a, b, 2699));
+        assertEquals(0, last.outsideDistance(new Location(-17, 180, 44, 0, 0, world)), 0.0001);
+        assertTrue(last.outsideDistance(new Location(-14, 0, 40, 0, 0, world)) > 0);
+    }
+
+    @Test
+    void matchLimitPreservesShorterRoundsAndOriginalArenaSettings() {
+        game.setGameTime(3600);
+        assertEquals(2700, game.getGameTime());
+        assertEquals(3600, game.getConfiguredGameTime());
+        game.setGameTime(600);
+        assertEquals(600, game.getGameTime());
+    }
+
+    @Test
+    void shorterGeneratorCyclesKeepProgressAndDisplayFractionalSeconds() {
+        assertEquals(120, ItemSpawnerImpl.scaledProgress(320 + 160, 320, 240));
+        assertEquals(0, ItemSpawnerImpl.scaledProgress(320, 320, 240));
+        assertEquals(29, ItemSpawnerImpl.scaledProgress(39, 40, 30));
+        assertEquals("1.5", ItemSpawnerImpl.formatSeconds(30));
+        assertEquals("12", ItemSpawnerImpl.formatSeconds(240));
+    }
+
+    @Test
+    void diamondForgeIsPerGoldSpawnerRollsFivePercentAndResets() {
+        var location = new Location(0, 0, 0, 0, 0, stub(World.class, (p, m, a) -> null));
+        var gold = new ItemSpawnerImpl(location, new ItemSpawnerTypeHolderImpl("gold"));
+        var second = new ItemSpawnerImpl(location, new ItemSpawnerTypeHolderImpl("gold"));
+        var diamond = new ItemSpawnerImpl(location, new ItemSpawnerTypeHolderImpl("diamond"));
+        assertFalse(gold.bonusDiamond(0));
+        assertFalse(diamond.enableDiamondForge());
+        assertTrue(gold.enableDiamondForge());
+        assertFalse(gold.enableDiamondForge());
+        assertFalse(second.bonusDiamond(0));
+        int successes = 0;
+        for (int i = 0; i < 10000; i++) if (gold.bonusDiamond(i / 10000.0)) successes++;
+        assertEquals(500, successes);
+        assertFalse(gold.bonusDiamond(0.05));
+        gold.destroy();
+        assertFalse(gold.bonusDiamond(0));
+        assertTrue(gold.enableDiamondForge());
+    }
+
+    @Test
     void portalChaosChecksWhoIsAliveAtEveryMinuteAndResetsBetweenRounds() {
         var pearl = stub(ItemStack.class, (p, m, a) -> { throw new AssertionError(m); });
         new ItemStackFactory() {

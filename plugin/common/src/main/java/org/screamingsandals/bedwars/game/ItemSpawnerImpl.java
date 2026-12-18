@@ -29,6 +29,7 @@ import org.screamingsandals.bedwars.BedWarsPlugin;
 import org.screamingsandals.bedwars.api.Team;
 import org.screamingsandals.bedwars.api.config.GameConfigurationContainer;
 import org.screamingsandals.bedwars.api.game.ItemSpawner;
+import org.screamingsandals.bedwars.api.game.GameStatus;
 import org.screamingsandals.bedwars.api.game.ItemSpawnerTypeHolder;
 import org.screamingsandals.bedwars.config.MainConfig;
 import org.screamingsandals.bedwars.events.ResourceSpawnEventImpl;
@@ -75,6 +76,9 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
     private @Nullable Double customSpread = null;
 
     private double amountPerSpawn;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private volatile boolean diamondForge;
     @Setter(AccessLevel.NONE)
     private Hologram hologram;
     @Setter(AccessLevel.NONE)
@@ -119,6 +123,17 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
     public ItemSpawnerImpl(Location location, ItemSpawnerTypeHolderImpl itemSpawnerType) {
         this.location = location;
         this.itemSpawnerType = itemSpawnerType;
+    }
+
+    @Override
+    public boolean enableDiamondForge() {
+        if (diamondForge || disabled || !"gold".equalsIgnoreCase(itemSpawnerType.configKey())) return false;
+        diamondForge = true;
+        return true;
+    }
+
+    boolean bonusDiamond(double roll) {
+        return diamondForge && "gold".equalsIgnoreCase(itemSpawnerType.configKey()) && roll < 0.05;
     }
 
     private int nextMaxSpawn(int calculated) {
@@ -245,16 +260,14 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
     public void setTier(int tier) {
         this.tier = tier;
-        if (certainPopularServerHolo) {
+        if (certainPopularServerHolo && hologram != null) {
             hologram.replaceLine(0, Message.of(LangKeys.IN_GAME_SPAWNER_TIER).placeholder("tier", this.tier));
         }
     }
 
     @Override
     public long getIntervalTicks() {
-        return currentInterval != null
-                ? currentInterval.second().getBukkitTime(currentCycle - elapsedTime % currentCycle)
-                : 0;
+        return currentCycle;
     }
 
     @Override
@@ -287,12 +300,12 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
             if (countdownHologram) {
                 var interval = this.getInitialIntervalTicks();
-                hologram.bottomLine((interval < 40 ? Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND)
+                hologram.bottomLine((interval == 20 ? Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND)
                         : Message
                                 .of(certainPopularServerHolo ? LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER
                                         : LangKeys.IN_GAME_SPAWNER_COUNTDOWN)
                                 .placeholder("seconds",
-                                        interval / 20)));
+                                        formatSeconds(interval))));
             }
 
             if (floatingBlockEnabled &&
@@ -333,6 +346,11 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
         }
 
         amountPerSpawn = baseAmountPerSpawn;
+        diamondForge = false;
+        currentCycle = 0;
+        currentInterval = null;
+        spawnerIsFullHologram = false;
+        rerenderHologram = false;
         spawnedItems.clear();
         started = false;
         disabled = false;
@@ -349,7 +367,7 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
         }
 
         this.amountPerSpawn = this.baseAmountPerSpawn;
-        this.tier = 0;
+        this.tier = 1;
         this.certainPopularServerHolo = hologramType == HologramType.CERTAIN_POPULAR_SERVER
                 || (hologramType == HologramType.DEFAULT && game.getConfigurationContainer().getOrDefault(
                         GameConfigurationContainer.USE_CERTAIN_POPULAR_SERVER_LIKE_HOLOGRAMS_FOR_SPAWNERS, false));
@@ -394,20 +412,15 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                 .getOrDefault(GameConfigurationContainer.STOP_TEAM_SPAWNERS_ON_DIE, false);
         boolean spawnResourcesOnGameStart = game.getConfigurationContainer()
                 .getOrDefault(GameConfigurationContainer.SPAWN_RESOURCES_ON_GAME_START, false);
-        this.currentCycle = currentInterval.second().getBukkitTime(currentInterval.getFirst());
+        this.currentCycle = Math.max(1L, currentInterval.second().getBukkitTime(currentInterval.getFirst()));
 
         // Cycle
         this.elapsedTime = 0;
         this.countdownDelay = 0;
         this.spawnerLockedFull = false;
         this.runningTask = this.location.tasker().runRepeatedly(taskItself -> {
-            if (this.firstTick) {
-                this.firstTick = false;
-                if (!spawnResourcesOnGameStart) {
-                    this.elapsedTime++;
-                    return;
-                }
-            }
+            boolean preventSpawn = this.firstTick && !spawnResourcesOnGameStart;
+            this.firstTick = false;
             // Someone changed the ItemSpawnerType while the game was running. That is
             // unsupported and may lead to weird behaviour
             if (this.cachedType == null) {
@@ -423,15 +436,14 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
             }
 
             long elapsedTime = this.elapsedTime - this.countdownDelay;
-            boolean preventSpawn = false;
 
             this.elapsedTime++;
 
             if (resetFullSpawnerCountdownAfterPicking && this.spawnerLockedFull) {
                 this.spawnedItems.removeIf(Entity::isDead);
                 if (this.maxSpawnedResources > getSpawnedItemsCount()) {
-                    elapsedTime += this.countdownDelay;
-                    this.countdownDelay = elapsedTime % currentCycle;
+                    this.countdownDelay = this.elapsedTime - 1;
+                    elapsedTime = 0;
                     this.spawnerLockedFull = false;
                     preventSpawn = true;
                 } else {
@@ -439,33 +451,16 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                 }
             }
 
-            if (useHolograms && elapsedTime % 20 == 0) {
-                long remainingTimeToSpawn = (currentCycle - elapsedTime % currentCycle) / 20;
-
-                if (remainingTimeToSpawn == 0) {
-                    remainingTimeToSpawn = currentCycle / 20;
-                }
-
-                if (!spawnerIsFullHologram) {
-                    if (certainPopularServerHolo) {
-                        if (currentInterval.first() > 1) {
-                            hologram.replaceLine(2,
-                                    Message.of(LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER).placeholder(
-                                            "seconds",
-                                            currentInterval.second().getBukkitTime(remainingTimeToSpawn) / 20));
-                        } else if (rerenderHologram) {
-                            hologram.replaceLine(2, Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND));
-                            rerenderHologram = false;
-                        }
-                    } else {
-                        if (currentInterval.first() > 1) {
-                            hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_COUNTDOWN).placeholder(
-                                    "seconds", currentInterval.second().getBukkitTime(remainingTimeToSpawn) / 20));
-                        } else if (rerenderHologram) {
-                            hologram.replaceLine(1, Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND));
-                            rerenderHologram = false;
-                        }
-                    }
+            if (useHolograms && hologram != null && !spawnerIsFullHologram) {
+                // currentCycle is already measured in ticks, including after a live upgrade.
+                long remaining = currentCycle - elapsedTime % currentCycle;
+                if (rerenderHologram || remaining == currentCycle || remaining % 20 == 0) {
+                    var key = certainPopularServerHolo ? LangKeys.IN_GAME_SPAWNER_COUNTDOWN_CERTAIN_POPULAR_SERVER
+                            : LangKeys.IN_GAME_SPAWNER_COUNTDOWN;
+                    hologram.replaceLine(certainPopularServerHolo ? 2 : 1,
+                            currentCycle == 20 ? Message.of(LangKeys.IN_GAME_SPAWNER_EVERY_SECOND)
+                                    : Message.of(key).placeholder("seconds", formatSeconds(remaining)));
+                    rerenderHologram = false;
                 }
             }
 
@@ -493,18 +488,6 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
 
             var resource = resourceSpawnEvent.getResource();
 
-            boolean diamondForgeActive = cachedType != null
-                    && cachedType.getConfigKey() != null
-                    && cachedType.getConfigKey().equalsIgnoreCase("diamond")
-                    && getAmountPerSpawn() > getBaseAmountPerSpawn();
-
-            if (diamondForgeActive
-                    && resource.getMaterial().is("gold_ingot")
-                    && Math.random() < 0.1) {
-                var amount = resource.getAmount();
-                resource = ItemStackFactory.build("DIAMOND", builder -> builder.amount(amount));
-            }
-
             resource = resource.withAmount(nextMaxSpawn(resource.getAmount()));
 
             if (resource.getAmount() > 0) {
@@ -516,6 +499,14 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
                 }
                 item.setPickupDelay(0, TimeUnit.SECONDS);
                 add(item);
+                // Roll once per successful batch, after cancellation and capacity checks.
+                // Bonus diamonds are separate items and do not consume the gold limit.
+                if (diamondForge && game.getStatus() == GameStatus.RUNNING && resource.getMaterial().is("gold_ingot")
+                        && bonusDiamond(Math.random())) {
+                    var diamond = Objects.requireNonNull(Entities.dropItem(ItemStackFactory.build("diamond"), loc));
+                    diamond.setVelocity(item.getVelocity());
+                    diamond.setPickupDelay(0, TimeUnit.SECONDS);
+                }
             }
         }, 1, TaskerTime.TICKS);
     }
@@ -525,8 +516,25 @@ public class ItemSpawnerImpl implements ItemSpawner, SerializableGameComponent {
             return;
         }
 
-        this.currentInterval = time;
-        this.currentCycle = time.second().getBukkitTime(time.first());
+        long ticks = time.second().getBukkitTime(time.first());
+        if (ticks <= 0 || ticks == currentCycle) return;
+        // The next callback processes elapsedTime. Retain the fraction of the current
+        // cycle already completed instead of aligning new drops to the match clock.
+        if (!firstTick && currentCycle > 0) {
+            long progress = scaledProgress(elapsedTime - 1 - countdownDelay, currentCycle, ticks);
+            countdownDelay = elapsedTime - 1 - progress;
+        }
+        currentInterval = time;
+        currentCycle = ticks;
+        rerenderHologram = true;
+    }
+
+    static long scaledProgress(long elapsed, long oldCycle, long newCycle) {
+        return (long) (Math.floorMod(elapsed, oldCycle) * (double) newCycle / oldCycle);
+    }
+
+    static String formatSeconds(long ticks) {
+        return ticks % 20 == 0 ? Long.toString(ticks / 20) : Double.toString(ticks / 20.0);
     }
 
     @Override

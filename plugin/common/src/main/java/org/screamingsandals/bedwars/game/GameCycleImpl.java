@@ -114,6 +114,11 @@ public class GameCycleImpl implements GameCycle {
             }
         }
 
+        if (game.getStatus() == GameStatus.RUNNING && game.getCountdown() == 0
+                && tick.getNextStatus() == GameStatus.GAME_END_CELEBRATING && game.getTeamsAlive().size() > 1) {
+            GameFinale.announce(game, "§eTime is up! The match ends in a draw.");
+        }
+
         // Phase 6: Update status and countdown for next tick
         game.setCountdown(tick.getNextCountdown());
         game.setStatus(tick.getNextStatus());
@@ -164,6 +169,11 @@ public class GameCycleImpl implements GameCycle {
         var runningTeams = game.getTeamsAlive();
         updateExpirableTargetBlocks(runningTeams);
         game.getMods().tick(game);
+        if (runningTeams.size() > 1) {
+            GameFinale.tick(game, game.getGameTime() - tick.getNextCountdown());
+            // Bed expiry and damage can eliminate a team on the last running tick.
+            runningTeams = game.getTeamsAlive();
+        }
         processTraps(runningTeams);
 
         var players = game.getPlayers();

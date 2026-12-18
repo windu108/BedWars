@@ -110,6 +110,7 @@ public interface ItemSpawner extends Upgrade {
 
     void setTier(int tier);
 
+    /** Full length of the active spawn cycle in ticks, or zero when inactive. */
     long getIntervalTicks();
 
     void setIntervalTicks(long ticks);
@@ -136,6 +137,11 @@ public interface ItemSpawner extends Upgrade {
 
     default void increaseLevel(double level) {
         addToCurrentLevel(level);
+    }
+
+    /** Enable this round's bonus diamond drops on a gold generator. */
+    default boolean enableDiamondForge() {
+        return false;
     }
 
     default double getInitialLevel() {

@@ -31,6 +31,8 @@ import org.screamingsandals.lib.entity.type.EntityType;
 import org.screamingsandals.lib.lang.Message;
 import org.screamingsandals.lib.player.Player;
 import org.screamingsandals.lib.sender.CommandSender;
+import org.screamingsandals.lib.spectator.Component;
+import org.screamingsandals.lib.world.Location;
 import org.screamingsandals.lib.utils.ResourceLocation;
 import org.screamingsandals.lib.utils.annotations.Service;
 import org.screamingsandals.lib.utils.annotations.parameters.DataFolder;
@@ -43,7 +45,13 @@ import java.util.stream.Collectors;
 
 @Service
 public class StoreCommand extends BaseAdminSubCommand {
+    private static final double REMOVAL_RADIUS = 2;
     private final Path shopFolder;
+
+    static boolean inRemovalRadius(Location player, Location shop) {
+        return player.getWorld().equals(shop.getWorld())
+                && player.getDistanceSquared(shop) <= REMOVAL_RADIUS * REMOVAL_RADIUS;
+    }
 
     public StoreCommand(@DataFolder("shop") Path shopFolder) {
         super("store");
@@ -103,26 +111,16 @@ public class StoreCommand extends BaseAdminSubCommand {
                                 sender.sendMessage(Message.of(LangKeys.ADMIN_ARENA_EDIT_ERRORS_MUST_BE_IN_SAME_WORLD).defaultPrefix());
                                 return;
                             }
-                            var store = game.getGameStoreList()
-                                    .stream()
-                                    .filter(gameStore -> gameStore.getStoreLocation().getBlock().equals(loc.getBlock()))
-                                    .findFirst();
-
-                            if (store.isEmpty()) {
-                                sender.sendMessage(Message.of(LangKeys.ADMIN_ARENA_EDIT_ERRORS_STORE_DOES_NOT_EXIST).defaultPrefix());
-                                return;
+                            var stores = game.getGameStoreList();
+                            int before = stores.size();
+                            stores.removeIf(store -> inRemovalRadius(loc, store.getStoreLocation()));
+                            int removed = before - stores.size();
+                            if (removed == 0) {
+                                sender.sendMessage(Component.text("No shops within 2 blocks."));
+                            } else {
+                                sender.sendMessage(Component.text("Removed " + removed
+                                        + (removed == 1 ? " shop" : " shops") + " within 2 blocks."));
                             }
-                            game.getGameStoreList().remove(store.get());
-                            sender.sendMessage(
-                                    Message
-                                            .of(LangKeys.ADMIN_ARENA_EDIT_SUCCESS_STORE_REMOVED)
-                                            .defaultPrefix()
-                                            .placeholder("x", loc.getX(), 2)
-                                            .placeholder("y", loc.getY(), 2)
-                                            .placeholder("z", loc.getZ(), 2)
-                                            .placeholder("yaw", loc.getYaw(), 5)
-                                            .placeholder("pitch", loc.getPitch(), 5)
-                            );
                         }))
         );
 

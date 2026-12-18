@@ -214,7 +214,7 @@ public class GameImpl implements LocalGame {
         var game = new GameImpl(uuid);
         game.name = name;
         game.pauseCountdown = 60;
-        game.gameTime = 3600;
+        game.gameTime = GameFinale.MATCH_LIMIT;
         game.minPlayers = 2;
         game.setGameVariant(VariantManagerImpl.getInstance().getDefaultVariant());
 
@@ -1882,6 +1882,16 @@ public class GameImpl implements LocalGame {
             fakeEnderChests.put(player, Objects.requireNonNull(InventoryType.of("ender_chest").createContainer()));
         }
         return fakeEnderChests.get(player);
+    }
+
+    @Override
+    public int getGameTime() {
+        return gameTime > 0 ? Math.min(gameTime, GameFinale.MATCH_LIMIT) : GameFinale.MATCH_LIMIT;
+    }
+
+    // Preserve the original arena setting when an unrelated edit is saved.
+    int getConfiguredGameTime() {
+        return gameTime;
     }
 
     @Override
